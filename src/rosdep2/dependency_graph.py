@@ -78,6 +78,7 @@ class DependencyGraph(defaultdict):
         traveled_keys.append(rosdep_key)
         for dependency in self[rosdep_key]['dependencies']:
             self.detect_cycles(dependency, traveled_keys)
+        traveled_keys.pop()
 
     def validate(self):
         """
