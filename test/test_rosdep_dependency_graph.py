@@ -175,3 +175,79 @@ def test_DependencyGraph_Realworld():
     result = dg.get_ordered_dependency_list()
     expected = [('homebrew', ['pkg-config']), ('pip', ['matplotlib'])]
     assert result == expected, 'Results did not match expectations: %s == %s' % (str(result), str(expected))
+
+
+def test_DependencyGraph_Diamond():
+    from rosdep2.dependency_graph import DependencyGraph
+    # Diamond dependency: A -> B -> C and A -> C
+    dg = DependencyGraph()
+    dg['A']['installer_key'] = 'a_installer'
+    dg['A']['install_keys'] = ['a']
+    dg['A']['dependencies'] = ['B', 'C']
+    dg['B']['installer_key'] = 'b_installer'
+    dg['B']['install_keys'] = ['b']
+    dg['B']['dependencies'] = ['C']
+    dg['C']['installer_key'] = 'c_installer'
+    dg['C']['install_keys'] = ['c']
+    dg['C']['dependencies'] = []
+    result = dg.get_ordered_dependency_list()
+    expected = [('c_installer', ['c']), ('b_installer', ['b']), ('a_installer', ['a'])]
+    assert result == expected, 'Results did not match expectations: %s == %s' % (str(result), str(expected))
+
+
+def test_DependencyGraph_Nested_Shared_Dependency():
+    from rosdep2.dependency_graph import DependencyGraph
+    # Shared dependency below the first level (issue #812):
+    # A -> B, B -> C, B -> D -> C
+    dg = DependencyGraph()
+    dg['A']['installer_key'] = 'a_installer'
+    dg['A']['install_keys'] = ['a']
+    dg['A']['dependencies'] = ['B']
+    dg['B']['installer_key'] = 'b_installer'
+    dg['B']['install_keys'] = ['b']
+    dg['B']['dependencies'] = ['C', 'D']
+    dg['C']['installer_key'] = 'c_installer'
+    dg['C']['install_keys'] = ['c']
+    dg['C']['dependencies'] = []
+    dg['D']['installer_key'] = 'd_installer'
+    dg['D']['install_keys'] = ['d']
+    dg['D']['dependencies'] = ['C']
+    result = dg.get_ordered_dependency_list()
+    expected = [
+        ('c_installer', ['c']),
+        ('d_installer', ['d']),
+        ('b_installer', ['b']),
+        ('a_installer', ['a']),
+    ]
+    assert result == expected, 'Results did not match expectations: %s == %s' % (str(result), str(expected))
+
+
+def test_DependencyGraph_Cycle_After_Shared_Dependency():
+    from rosdep2.dependency_graph import DependencyGraph
+    # Real cycle reachable after backtracking through shared dependency D:
+    # A -> B -> D, A -> C -> D, C -> E -> C
+    dg = DependencyGraph()
+    dg['A']['installer_key'] = 'a_installer'
+    dg['A']['install_keys'] = ['a']
+    dg['A']['dependencies'] = ['B', 'C']
+    dg['B']['installer_key'] = 'b_installer'
+    dg['B']['install_keys'] = ['b']
+    dg['B']['dependencies'] = ['D']
+    dg['C']['installer_key'] = 'c_installer'
+    dg['C']['install_keys'] = ['c']
+    dg['C']['dependencies'] = ['D', 'E']
+    dg['D']['installer_key'] = 'd_installer'
+    dg['D']['install_keys'] = ['d']
+    dg['D']['dependencies'] = []
+    dg['E']['installer_key'] = 'e_installer'
+    dg['E']['install_keys'] = ['e']
+    dg['E']['dependencies'] = ['C']
+    try:
+        dg.get_ordered_dependency_list()
+        assert False, "Doesn't fail, it should fail with an AssertionError because of the cycle."
+    except AssertionError as e:
+        assert str(e) == 'A cycle in the dependency graph occurred with key `C`.', (
+            'Throws AssertionError, but with the wrong message. Error was: %s: %s' % (type(e), str(e))
+        )
+    except Exception as e:
+        assert False, 'Throws an Exception, but not an AssertionError. Error was: %s: %s' % (type(e), str(e))
