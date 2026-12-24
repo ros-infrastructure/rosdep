@@ -207,8 +207,8 @@ def brew_detect(resolved, exec_fn=None):
                 return False
             for spec in pkg_info['installed']:
                 if spec['version'] == linked_version:
-                    installed_options = spec['used_options']
-                    break
+                    return set(r.options) <= set(spec['used_options'])
+            return False
         except (ValueError, TypeError):
             e_type, e, tb = sys.exc_info()
             raise RosdepInternalError(
@@ -217,11 +217,6 @@ def brew_detect(resolved, exec_fn=None):
  {1}
  * Error while parsing:
  {2}""".format(r.package, std_out, ''.join(traceback.format_exception(e_type, e, tb))))
-
-        if set(r.options) <= set(installed_options):
-            return True
-        else:
-            return False
 
     # preserve order
     return list(filter(is_installed, resolved))
