@@ -63,6 +63,22 @@ def test_npm_detect():
     assert val == ['rosnodejs', 'argparse'], val
 
 
+def test_npm_detect_scoped_packages():
+    from rosdep2.platforms.npm import NpmInstaller
+
+    installer = NpmInstaller()
+    paths = [
+        '/work',
+        '/work/node_modules/@robot/tools',
+        '/work/node_modules/other/node_modules/@robot/driver',
+        '/work/node_modules/plain',
+    ]
+    requested = ['tools', '@robot/tools', '@robot/driver', '@other/driver', 'plain']
+    expected = ['@robot/tools', '@robot/driver', 'plain']
+    for output in ('\n'.join(paths), '\r\n'.join(paths).replace('/', '\\')):
+        assert installer.npm_detect(requested, exec_fn=Mock(return_value=output)) == expected
+
+
 def test_NpmInstaller_get_depends():
     # make sure NpmInstaller supports depends
     from rosdep2.platforms.npm import NpmInstaller

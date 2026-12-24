@@ -71,13 +71,15 @@ class NpmInstaller(PackageManagerInstaller):
             cmd = ['npm', 'list', '-g']
         else:
             cmd = ['npm', 'list']
-        pkg_list = exec_fn(cmd + ['-parseable']).split('\n')
+        pkg_list = exec_fn(cmd + ['-parseable']).splitlines()
 
         ret_list = []
         for pkg in pkg_list[1:]:
-            pkg_row = pkg.split('/')
-            if pkg_row[-1] in pkgs:
-                ret_list.append(pkg_row[-1])
+            parts = pkg.replace('\\', '/').rsplit('/', 2)
+            # A scoped package occupies two directories under node_modules.
+            name = '/'.join(parts[-2:]) if len(parts) > 1 and parts[-2].startswith('@') else parts[-1]
+            if name in pkgs:
+                ret_list.append(name)
         return ret_list
 
     def get_version_strings(self):
