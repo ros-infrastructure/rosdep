@@ -197,13 +197,13 @@ class PipInstaller(PackageManagerInstaller):
             self.sudo_command += ' --preserve-env=PIP_BREAK_SYSTEM_PACKAGES'
 
     def get_version_strings(self):
-        pip_version = importlib_metadata.version('pip')
-        # keeping the name "setuptools" for backward compatibility
-        setuptools_version = importlib_metadata.version('setuptools')
-        version_strings = [
-            'pip {}'.format(pip_version),
-            'setuptools {}'.format(setuptools_version),
-        ]
+        version_strings = []
+        for package in ('pip', 'setuptools'):
+            try:
+                version = importlib_metadata.version(package)
+            except importlib_metadata.PackageNotFoundError:
+                version = 'not installed'
+            version_strings.append('{} {}'.format(package, version))
         return version_strings
 
     def get_install_command(self, resolved, interactive=True, reinstall=False, quiet=False):
