@@ -102,6 +102,19 @@ def test_brew_detect():
     assert len(val) == len(set(val)), val
 
 
+def test_brew_detect_requires_a_matching_linked_installation():
+    from rosdep2.platforms.osx import brew_detect
+
+    installed = '[{"linked_keg":"1.0","installed":[{"version":"1.0","used_options":[]}]}]'
+    for stale in [
+        '[{"linked_keg":"2.0","installed":[]}]',
+        '[{"linked_keg":"2.0","installed":[{"version":"1.0","used_options":[]}]}]',
+    ]:
+        command = Mock(side_effect=['first stale last', installed, stale, installed])
+        packages = make_resolutions(['first', 'stale', 'last'])
+        assert brew_detect(packages, exec_fn=command) == [packages[0], packages[2]]
+
+
 def test_HomebrewInstaller():
     from rosdep2.platforms.osx import HomebrewInstaller
 
