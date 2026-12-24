@@ -77,25 +77,15 @@ def write_atomic(filepath, data, binary=False):
     # write data to new file
     fd, filepath_tmp = tempfile.mkstemp(prefix=os.path.basename(filepath) + '.tmp.', dir=os.path.dirname(filepath))
 
-    if (binary):
-        fmode = 'wb'
-    else:
-        fmode = 'w'
-
-    with os.fdopen(fd, fmode) as f:
-        f.write(data)
-        f.close()
-
     try:
-        # switch file atomically (if supported)
-        os.rename(filepath_tmp, filepath)
-    except OSError:
-        # fall back to non-atomic operation
+        with os.fdopen(fd, 'wb' if binary else 'w') as f:
+            f.write(data)
+        # Replace an existing cache on Windows as well as POSIX, without
+        # first removing the last successful version.
+        os.replace(filepath_tmp, filepath)
+    except BaseException:
         try:
-            os.unlink(filepath)
-        except OSError:
-            pass
-        try:
-            os.rename(filepath_tmp, filepath)
-        except OSError:
             os.unlink(filepath_tmp)
+        except OSError:
+            pass  # Preserve the original write or replacement failure.
+        raise
