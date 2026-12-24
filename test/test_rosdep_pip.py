@@ -184,6 +184,21 @@ def test_PipInstaller_get_version_strings():
     assert installer.get_version_strings()
 
 
+def test_PipInstaller_missing_version_metadata():
+    from rosdep2.platforms.pip import importlib_metadata, PipInstaller
+
+    installer = PipInstaller()
+    missing = importlib_metadata.PackageNotFoundError
+    for pip, setuptools, expected in [
+        ('23.0', '65.0', ['pip 23.0', 'setuptools 65.0']),
+        ('23.0', missing('setuptools'), ['pip 23.0', 'setuptools not installed']),
+        (missing('pip'), '65.0', ['pip not installed', 'setuptools 65.0']),
+        (missing('pip'), missing('setuptools'), ['pip not installed', 'setuptools not installed']),
+    ]:
+        with patch.object(importlib_metadata, 'version', side_effect=[pip, setuptools]):
+            assert installer.get_version_strings() == expected
+
+
 def test_get_pip_command():
     from rosdep2.platforms.pip import get_pip_command
 
