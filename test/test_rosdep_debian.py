@@ -40,12 +40,10 @@ def test_dpkg_detect():
     from rosdep2.platforms.debian import dpkg_detect
 
     with patch('rosdep2.platforms.debian.read_stdout') as mock_read_stdout:
-        mock_read_stdout.side_effect = [('', ''), '']
-        val = dpkg_detect([])
-        assert val == [], val
-        assert mock_read_stdout.call_count == 2
-        assert mock_read_stdout.call_args_list[0] == call(['dpkg-query', '-W', "-f='${Package} ${Status}\n'"], True)
-        assert mock_read_stdout.call_args_list[1] == call(['apt-cache', 'showpkg'])
+        # With no package patterns dpkg-query would list installed packages.
+        mock_read_stdout.return_value = ('apt install ok installed\n', '')
+        assert dpkg_detect([]) == []
+        mock_read_stdout.assert_not_called()
 
     with patch('rosdep2.platforms.debian.read_stdout') as mock_read_stdout:
         mock_read_stdout.side_effect = [('', ''), '']
@@ -74,6 +72,15 @@ def test_dpkg_detect():
         assert val == ['apt=1.8', 'python=2.7'], val
         assert mock_read_stdout.call_count == 2
         assert mock_read_stdout.call_args_list[1] == call(['apt-cache', 'showpkg', 'tinyxml-dev'])
+
+
+def test_dpkg_detect_skips_empty_virtual_package_lookup():
+    from rosdep2.platforms.debian import dpkg_detect
+
+    with patch('rosdep2.platforms.debian.read_stdout') as read:
+        read.side_effect = [('apt install ok installed\n', ''), '']
+        assert dpkg_detect(['apt=1.8']) == ['apt=1.8']
+        assert read.call_count == 1
 
 
 def test_read_apt_cache_showpkg():

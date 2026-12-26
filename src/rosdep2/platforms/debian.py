@@ -160,6 +160,9 @@ def _read_apt_cache_showpkg(packages, exec_fn=None):
     second, boolean, parameter.
     """
 
+    if not packages:
+        return
+
     cmd = ['apt-cache', 'showpkg'] + packages
     if exec_fn is None:
         exec_fn = read_stdout
@@ -239,6 +242,9 @@ def dpkg_detect(pkgs, exec_fn=None):
             version_lock_map[p.split('=')[0]] = p
         else:
             version_lock_map[p] = p
+    # Without a package pattern dpkg-query lists the entire status database.
+    if not version_lock_map:
+        return []
     cmd = ['dpkg-query', '-W', "-f='${Package} ${Status}\n'"]
     cmd.extend(version_lock_map.keys())
 
